@@ -1,0 +1,3 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources><color name="paper">#FFF8F0</color><string name="app_name">Dick Print</string>
+<style name="Print" parent="android:Theme.Material.Light.NoActionBar"><item name="android:windowBackground">@color/paper</item><item name="android:statusBarColor">#FFF8F0</item><item name="android:navigationBarColor">#FFF8F0</item><item name="android:windowLightStatusBar">true</item></style></resources>

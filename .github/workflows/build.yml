@@ -1,0 +1,51 @@
+# PURPLE EDIT: tests the printing code, builds and signs the app, and puts it on the site
+name: dickprint-build
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  build:
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test the printing code against pretend printers
+        run: |
+          mkdir -p /tmp/t
+          S=android/src/app/dickprint
+          javac -d /tmp/t $S/Say.java $S/Classic.java $S/Newer.java android/test/T.java
+          java -cp /tmp/t app.dickprint.T
+      - name: Build and sign the app
+        env:
+          DICKPRINT_KEY: ${{ secrets.DICKPRINT_KEY }}
+        run: |
+          test -n "$DICKPRINT_KEY" || { echo "::error::The DICKPRINT_KEY secret is missing"; exit 1; }
+          export KEY=$RUNNER_TEMP/k.p12 KEYPASS=dickprint
+          printf %s "$DICKPRINT_KEY" | base64 -d > "$KEY"
+          APK=2026-12-30-purple-dickprint-v${{ github.run_number }}.apk
+          sh android/build.sh "site/$APK" ${{ github.run_number }}
+          rm "$KEY"
+          sed -i "s/APKFILE/$APK/; s/APKVERSION/${{ github.run_number }}/" site/index.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+  deploy:
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4
